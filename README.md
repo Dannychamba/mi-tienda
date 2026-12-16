@@ -1,4 +1,4 @@
-# Mi tienda: precios de la feria
+# DANED: precios de la tienda
 
 App web (se instala en el celular) para consultar los precios del puesto: buscar por nombre, código de barras o foto, y ver el precio en Bs por unidad, cuarta, media y docena. Funciona sin internet una vez abierta.
 
