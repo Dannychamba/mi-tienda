@@ -129,7 +129,9 @@ main{max-width:calc(var(--mw) + 2 * var(--gx));margin:auto;padding:14px var(--gx
 
 <input type="file" id="fScan" accept="image/*" capture="environment" class="hide">
 <input type="file" id="fFoto" accept="image/*" capture="environment" class="hide">
-<input type="file" id="fPhotoEdit" accept="image/*" class="hide">
+<input type="file" id="fPhotoEdit" accept="image/*" capture="environment" class="hide">
+<input type="file" id="fPhotoGal" accept="image/*" multiple class="hide">
+<input type="file" id="fRefGal" accept="image/*" multiple class="hide">
 <input type="file" id="fRef" accept="image/*" capture="environment" class="hide">
 
 <div class="sheet" id="sh"><div class="panel" id="pn" role="dialog" aria-modal="true"></div></div>
@@ -140,7 +142,7 @@ main{max-width:calc(var(--mw) + 2 * var(--gx));margin:auto;padding:14px var(--gx
 {
 const KEY='feria-precios-v1';
 const CATS=['Tintes','Champú','Blondor','Jaboncillo','Colino','Cepillos','Otros'];
-const SAMPLE={pin:'1234',sample:true,products:[
+const SAMPLE={sample:true,products:[
  {id:'p1',name:'Tinte Igora grande',brand:'Igora',size:'60 ml + agua',cat:'Tintes',codes:['4045787199512'],tones:'Todos los tonos',desc:'Tinte permanente en crema. Mismo precio para cualquier tono.',p:{u:35,c:100,m:195,d:380}},
  {id:'p2',name:'Tinte Koleston mediano',brand:'Koleston',size:'Kit mediano',cat:'Tintes',codes:['4064666047548'],tones:'Todos los tonos',desc:'Kit con crema y oxidante.',p:{u:30,c:85,m:165,d:320}},
  {id:'p3',name:'Tinte Issue chico',brand:'Issue',size:'Sobre chico',cat:'Tintes',codes:[],tones:'Todos los tonos',desc:'Tinte económico en sobre.',p:{u:12,c:33,m:65,d:125}},
@@ -161,6 +163,15 @@ let db, cat='Todos', admin=false, stream=null, reader=null;
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return JSON.parse(JSON.stringify(SAMPLE))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('No se pudo guardar: memoria llena. Usa fotos más chicas o menos fotos.');return false}}
 db=load();
+/* clave: solo se guarda un hash, en este celular */
+async function hashPin(p){const t='daned-precios:'+p;
+  try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=5381;for(const c of t)h=((h*33)^c.charCodeAt(0))>>>0;return 'x'+h.toString(16)}}
+const LOCK='feria-clave-v1';
+function getLock(){try{return localStorage.getItem(LOCK)}catch(e){return null}}
+function setLock(h){try{localStorage.setItem(LOCK,h)}catch(e){}}
+(async()=>{if(!getLock()){setLock(await hashPin(db.pin?String(db.pin):'1234'))}if('pin' in db){delete db.pin;save()}})();
+async function isDefaultPin(){return getLock()===await hashPin('1234')}
 
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)}
 function bs(n){return (n||n===0)&&n!==''?'Bs '+n:'—'}
@@ -275,7 +286,8 @@ $('#fFoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 
 /* ---------- Editor ---------- */
 function askPin(){
-  open(head('Editar precios')+`<p class="meta">Escribe la clave para editar.</p><form id="pinF"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Clave"><div class="row"><button class="pri">Entrar</button></div></form>${db.sample?'<p class="note">Clave de prueba: 1234</p>':''}`);
+  open(head('Editar precios')+`<p class="meta">Escribe la clave para editar.</p><form id="pinF"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Clave"><div class="row"><button class="pri">Entrar</button></div></form><p class="note hide" id="pinHint">Clave inicial: 1234. Cámbiala en “Cambiar clave”.</p>`);
+  isDefaultPin().then(d=>{if(d)$('#pinHint')?.classList.remove('hide')});
   setTimeout(()=>$('#pin')?.focus(),50);
 }
 function adminHome(){
@@ -295,7 +307,8 @@ function edit(p,raw){
   const v=k=>esc(draft[k]||'');
   open(head(isOld?'Editar producto':'Producto nuevo')+`<form id="edF">
   ${draft.photo?`<img class="big" id="edImg" src="${esc(draft.photo)}" alt="">`:`<div class="big" id="edImg" style="display:grid;place-items:center;color:var(--mute)">Sin foto</div>`}
-  <button type="button" class="ghost" data-a="photo" style="width:100%">${draft.photo?'Cambiar foto':'Sacar / elegir foto'}</button>
+  <div class="row" style="margin-top:0"><button type="button" class="ghost" data-a="photo">Sacar foto</button><button type="button" class="ghost" data-a="photoGal">Elegir de la galería</button></div>
+  <p class="meta" id="edRefs" style="margin-top:6px">${(draft.refs?.length||0)?`+ ${draft.refs.length} foto(s) de referencia`:'Desde la galería puedes elegir varias a la vez.'}</p>
   <label for="e_name">Nombre</label><input id="e_name" value="${v('name')}" placeholder="Ej: Tinte Igora grande" required>
   <div class="g4"><div><label for="e_brand">Marca</label><input id="e_brand" value="${v('brand')}"></div><div><label for="e_size">Tamaño</label><input id="e_size" value="${v('size')}" placeholder="Grande, 340 ml…"></div></div>
   <label for="e_cat">Tipo</label><select id="e_cat">${CATS.map(c=>`<option ${c===draft.cat?'selected':''}>${c}</option>`).join('')}</select>
@@ -318,23 +331,34 @@ function readForm(){
   for(const[k]of PL){const n=$('#e_'+k).value;if(n!=='')draft.p[k]=Math.round(+n)}
 }
 let refId=null;
-function refList(){open(head('¿A qué producto?')+`<p class="meta">Toca el producto y saca la foto. Puedes guardar varias por producto.</p><div class="list">${[...db.products].sort((x,y)=>x.name.localeCompare(y.name,'es')).map(p=>`<button class="item" data-a="refFor" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${(p.f?1:0)+(p.refs?.length||0)} foto(s) guardada(s)</small></span></button>`).join('')}</div><div class="row"><button class="ghost" data-a="adminHome">Volver al editor</button></div>`)}
-$('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const p=db.products.find(x=>x.id===refId);if(!f||!p)return;
-  const src=await resize(f,320);const ft=feat(await loadImg(src));
-  if(!p.photo){p.photo=src;p.f=ft}else{p.refs=[...(p.refs||[]),ft].slice(-6)}
-  if(save()){toast('Foto guardada para '+p.name);refList()}};
-$('#fPhotoEdit').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!draft)return;
-  draft.photo=await resize(f,320);draft.f=feat(await loadImg(draft.photo));
-  const old=$('#edImg');const im=document.createElement('img');im.className='big';im.id='edImg';im.src=draft.photo;old.replaceWith(im)};
+function refList(){open(head('¿A qué producto?')+`<p class="meta">Toca el producto. Luego eliges sacar la foto o tomarla de la galería.</p><div class="list">${[...db.products].sort((x,y)=>x.name.localeCompare(y.name,'es')).map(p=>`<button class="item" data-a="refFor" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${(p.f?1:0)+(p.refs?.length||0)} foto(s) guardada(s)</small></span></button>`).join('')}</div><div class="row"><button class="ghost" data-a="adminHome">Volver al editor</button></div>`)}
+async function addPhotos(p,files,main){
+  let n=0;for(const f of files){try{const src=await resize(f,320);const ft=feat(await loadImg(src));
+    if(!p.photo||(main&&n===0)){p.photo=src;p.f=ft}else{p.refs=[...(p.refs||[]),ft].slice(-10)}n++}catch(e){}}
+  return n}
+async function onRefFiles(e){const fs=[...e.target.files];e.target.value='';const p=db.products.find(x=>x.id===refId);if(!fs.length||!p)return;
+  toast('Guardando fotos…');const n=await addPhotos(p,fs,false);
+  if(n&&save()){toast(n+' foto(s) guardada(s) para '+p.name);refList()}else if(!n)toast('No pude leer esas fotos')}
+$('#fRef').onchange=onRefFiles;$('#fRefGal').onchange=onRefFiles;
+async function onEditFiles(e){const fs=[...e.target.files];e.target.value='';if(!fs.length||!draft)return;
+  const n=await addPhotos(draft,fs,true);if(!n){toast('No pude leer esas fotos');return}
+  const old=$('#edImg');const im=document.createElement('img');im.className='big';im.id='edImg';im.src=draft.photo;old.replaceWith(im);
+  const r=$('#edRefs');if(r)r.textContent=(draft.refs?.length||0)?`+ ${draft.refs.length} foto(s) de referencia`:'';
+  if(n>1)toast(n+' fotos agregadas')}
+$('#fPhotoEdit').onchange=onEditFiles;$('#fPhotoGal').onchange=onEditFiles;
 
 document.addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.target.id==='pinF'){if($('#pin').value===String(db.pin)){admin=true;adminHome()}else toast('Clave incorrecta')}
+  if(e.target.id==='pinF'){hashPin($('#pin').value.trim()).then(h=>{if(h===getLock()){admin=true;adminHome()}else toast('Clave incorrecta')})}
   if(e.target.id==='edF'){readForm();if(!draft.name){toast('Falta el nombre');return}
     const i=db.products.findIndex(x=>x.id===draft.id);if(i>=0)db.products[i]=draft;else db.products.push(draft);
     if(save()){toast('Guardado');render();adminHome()}}
-  if(e.target.id==='impF'){try{const t=$('#impT').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(d.products))throw 0;d.pin=db.pin;db=d;save();render();toast(`Listo: ${d.products.length} productos recibidos`);adminHome()}catch(_){toast('Ese código no sirve. Cópialo completo.')}}
-  if(e.target.id==='pinCF'){const n=$('#npin').value.trim();if(n.length<4){toast('Mínimo 4 números');return}db.pin=n;save();toast('Clave cambiada');adminHome()}
+  if(e.target.id==='impF'){try{const t=$('#impT').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(d.products))throw 0;delete d.pin;db=d;save();render();toast(`Listo: ${d.products.length} productos recibidos`);adminHome()}catch(_){toast('Ese código no sirve. Cópialo completo.')}}
+  if(e.target.id==='pinCF'){const o=$('#opin').value.trim(),n=$('#npin').value.trim(),n2=$('#npin2').value.trim();
+    (async()=>{if(await hashPin(o)!==getLock()){toast('La clave actual no es correcta');return}
+      if(!/^\d{4,}$/.test(n)){toast('La nueva clave debe tener 4 o más números');return}
+      if(n!==n2){toast('Las dos claves nuevas no son iguales');return}
+      setLock(await hashPin(n));toast('Clave cambiada');adminHome()})()}
 });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a],[data-id],[data-c]');if(!b)return;
@@ -350,18 +374,21 @@ document.addEventListener('click',async e=>{
   else if(a==='newWith'){edit(null);draft.codes=[b.dataset.code];drawCodes()}
   else if(a==='adminHome')adminHome();
   else if(a==='photo')$('#fPhotoEdit').click();
+  else if(a==='photoGal')$('#fPhotoGal').click();
   else if(a==='calc'){const u=+$('#e_u').value;if(!u){toast('Primero pon el precio por unidad');return}$('#e_c').value=u*3;$('#e_m').value=u*6;$('#e_d').value=u*12;toast('Revisa y ajusta si tu mamá da descuento')}
   else if(a==='addCode'){readForm();const keep=draft;scan(c=>{if(!keep.codes.includes(c))keep.codes.push(c);edit(keep,true);toast('Código agregado: '+c)})}
   else if(a==='rmCode'){draft.codes.splice(+b.dataset.i,1);drawCodes()}
   else if(a==='del'){open(head('¿Eliminar?')+`<p>Se borrará <b>${esc(draft.name)}</b> de la lista.</p><div class="row"><button class="danger" data-a="delOk">Sí, eliminar</button><button class="ghost" data-a="adminHome">No</button></div>`)}
   else if(a==='delOk'){db.products=db.products.filter(x=>x.id!==draft.id);save();render();toast('Eliminado');adminHome()}
-  else if(a==='exp'){const t=btoa(unescape(encodeURIComponent(JSON.stringify({...db,pin:undefined}))));try{await navigator.clipboard.writeText(t);toast('Código copiado. Pégalo en WhatsApp.')}catch(_){open(head('Copia este código')+`<textarea readonly style="min-height:200px">${esc(t)}</textarea><p class="meta">Mantén presionado, “Seleccionar todo” y copia.</p>`)}}
+  else if(a==='exp'){const t=btoa(unescape(encodeURIComponent(JSON.stringify({...db,pin:undefined,remoteVersion:undefined}))));try{await navigator.clipboard.writeText(t);toast('Código copiado. Pégalo en WhatsApp.')}catch(_){open(head('Copia este código')+`<textarea readonly style="min-height:200px">${esc(t)}</textarea><p class="meta">Mantén presionado, “Seleccionar todo” y copia.</p>`)}}
   else if(a==='imp')open(head('Recibir precios')+`<p class="meta">Pega el código que te mandaron. Reemplaza la lista de este celular.</p><form id="impF"><textarea id="impT" style="min-height:160px"></textarea><div class="row"><button class="pri">Cargar precios</button></div></form>`);
-  else if(a==='pinchg')open(head('Cambiar clave')+`<form id="pinCF"><input id="npin" inputmode="numeric" placeholder="Nueva clave (4+ números)"><div class="row"><button class="pri">Guardar</button></div></form>`);
+  else if(a==='pinchg')open(head('Cambiar clave')+`<form id="pinCF"><label for="opin">Clave actual</label><input id="opin" type="password" inputmode="numeric" autocomplete="off"><label for="npin">Clave nueva (4 o más números)</label><input id="npin" type="password" inputmode="numeric" autocomplete="off"><label for="npin2">Repite la clave nueva</label><input id="npin2" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="pri">Guardar</button><button type="button" class="ghost" data-a="adminHome">Cancelar</button></div></form><p class="note">La clave se guarda solo en este celular. Si tienes varios celulares, cámbiala en cada uno.</p>`);
   else if(a==='clearSample'){db.products=[];db.sample=false;save();render();adminHome()}
   else if(a==='exit'){admin=false;close();render()}
   else if(a==='refPick')refList();
-  else if(a==='refFor'){refId=b.dataset.id;$('#fRef').click()}
+  else if(a==='refFor'){refId=b.dataset.id;const p=db.products.find(x=>x.id===refId);open(head(p?.name||'Foto')+`<p class="meta">¿De dónde sacamos la foto?</p><div class="row"><button class="pri" data-a="refCam">Sacar foto ahora</button><button class="pri" data-a="refGal">Elegir de la galería (una o varias)</button></div><div class="row"><button class="ghost" data-a="refPick">Volver</button></div>`)}
+  else if(a==='refCam')$('#fRef').click();
+  else if(a==='refGal')$('#fRefGal').click();
 });
 $('#bHome').onclick=()=>go('home');
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;
@@ -377,7 +404,7 @@ async function sync(){
     if(d.version===db.remoteVersion)return;
     const first=!db.remoteVersion;
     const old=Object.fromEntries(db.products.map(p=>[p.id,p]));for(const p of d.products){const o=old[p.id];if(o){if(!p.photo&&o.photo){p.photo=o.photo;p.f=o.f}if(o.refs?.length)p.refs=[...(p.refs||[]),...o.refs].slice(-6)}}
-    db={...d,pin:db.pin,remoteVersion:d.version};save();render();
+    delete d.pin;db={...d,remoteVersion:d.version};save();render();
     if(!first||!d.sample)toast('Precios actualizados');
   }catch(e){}
 }
