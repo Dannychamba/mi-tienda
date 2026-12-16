@@ -81,26 +81,45 @@ main{max-width:760px;margin:auto;padding:14px 16px calc(env(safe-area-inset-bott
 .codes span{background:var(--main2);border-radius:8px;padding:4px 8px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
 .codes span button{min-height:28px;padding:0 6px;background:transparent}
 .hide{display:none!important}
+#bHome{background:rgba(255,255,255,.18);color:#fff;min-width:0;padding:0 14px;flex:none}
+#home{max-width:760px;margin:auto;padding:22px 16px calc(env(safe-area-inset-bottom) + 40px)}
+.hi{font-size:22px;font-weight:700;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:18px 16px;min-height:170px;border-radius:20px;background:var(--main);color:#fff;border-bottom:4px solid var(--acc);font-weight:400}
+.card:nth-child(2),.card:nth-child(3){background:var(--pink)}
+.card b{font-size:19px;line-height:1.2}
+.card small{font-size:14px;opacity:.9;line-height:1.3}
+.ic{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center;margin-bottom:6px}
+.ic svg{width:30px;height:30px;fill:none;stroke:#f3d27a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#brand{margin:0 0 12px}
+@media(max-width:340px){.cards{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 </style>
 </head>
 <body>
 <header>
   <div class="top">
+    <button id="bHome" class="hide" aria-label="Volver al inicio">← Inicio</button>
     <h1>DANED<small>Precios</small></h1>
-    <button id="bAdmin" aria-label="Editar precios"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
   </div>
-  <div class="srch">
+  <div class="srch lv">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Buscar: tinte, champú, cepillo…" autocomplete="off" aria-label="Buscar producto">
   </div>
-  <div class="acts">
-    <button id="bScan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Código</button>
-    <button id="bFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
-  </div>
 </header>
-<main>
+<section id="home">
+  <p class="hi" id="hi">¡Hola! ¿Qué quieres hacer?</p>
+  <div class="cards">
+    <button class="card" data-go="lista"><span class="ic"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span><b>Productos y precios</b><small>Lista completa con buscador y filtros</small></button>
+    <button class="card" data-go="scan"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></span><b>Escanear código</b><small>Lee el código de barras y te da el precio</small></button>
+    <button class="card" data-go="foto"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>Reconocer por foto</b><small>Sácale una foto y elige el producto</small></button>
+    <button class="card" data-go="editor"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><b>Modo editor</b><small>Agregar productos, fotos y precios</small></button>
+  </div>
+  <p class="note" id="noteH"></p>
+</section>
+<main id="lista" class="hide">
   <div class="chips" id="chips"></div>
+  <select id="brand" aria-label="Filtrar por marca"></select>
   <div class="list" id="list"></div>
   <p class="note" id="note"></p>
 </main>
@@ -108,6 +127,7 @@ main{max-width:760px;margin:auto;padding:14px 16px calc(env(safe-area-inset-bott
 <input type="file" id="fScan" accept="image/*" capture="environment" class="hide">
 <input type="file" id="fFoto" accept="image/*" capture="environment" class="hide">
 <input type="file" id="fPhotoEdit" accept="image/*" class="hide">
+<input type="file" id="fRef" accept="image/*" capture="environment" class="hide">
 
 <div class="sheet" id="sh"><div class="panel" id="pn" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
@@ -143,6 +163,15 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 function bs(n){return (n||n===0)&&n!==''?'Bs '+n:'—'}
 function ph(p,cls){return p.photo?`<div class="${cls||'ph'}"><img src="${esc(p.photo)}" alt=""></div>`:`<div class="${cls||'ph'}">${esc((p.name||'?')[0].toUpperCase())}</div>`}
 
+let view='home',brand='';
+function go(v){
+  view=v;close();
+  $('#home').classList.toggle('hide',v!=='home');$('#lista').classList.toggle('hide',v!=='lista');
+  document.querySelectorAll('.lv').forEach(x=>x.classList.toggle('hide',v!=='lista'));
+  $('#bHome').classList.toggle('hide',v==='home');
+  if(location.hash!==(v==='home'?'':'#'+v))history.replaceState(null,'',v==='home'?location.pathname:'#lista');
+  scrollTo(0,0);render();
+}
 function renderChips(){
   const used=['Todos',...CATS.filter(c=>db.products.some(p=>p.cat===c))];
   $('#chips').innerHTML=used.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
@@ -155,16 +184,19 @@ function matches(p,q){
 function render(){
   renderChips();
   const q=$('#q').value.trim();
-  const items=db.products.filter(p=>(cat==='Todos'||p.cat===cat)&&matches(p,q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const brands=[...new Set(db.products.filter(p=>cat==='Todos'||p.cat===cat).map(p=>p.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  if(brand&&!brands.includes(brand))brand='';
+  $('#brand').innerHTML='<option value="">Todas las marcas</option>'+brands.map(b=>`<option ${b===brand?'selected':''}>${esc(b)}</option>`).join('');
+  const items=db.products.filter(p=>(cat==='Todos'||p.cat===cat)&&(!brand||p.brand===brand)&&matches(p,q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   $('#list').innerHTML=items.length?items.map(p=>`<button class="item" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc([p.brand,p.size].filter(Boolean).join(' · '))}</small></span><span class="pr">${bs(p.p?.u)}<small>unidad</small></span></button>`).join(''):`<div class="empty">No encontré “${esc(q)}”.<br>Prueba con otra palabra.</div>`;
-  $('#note').textContent=`${db.products.length} productos`+(db.sample?' · Son productos y precios de EJEMPLO, no los reales.':'');
+  $('#note').textContent=$('#noteH').textContent=`${db.products.length} productos`+(db.sample?' · Son productos y precios de EJEMPLO, no los reales.':'');
 }
 
 function open(html){$('#pn').innerHTML=html;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
 function close(){stopCam();$('#sh').classList.remove('open');document.body.style.overflow=''}
 $('#sh').addEventListener('click',e=>{if(e.target.id==='sh')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-function head(t){return `<div class="phd"><h2>${esc(t)}</h2><button class="x ghost" data-a="close" aria-label="Cerrar">✕</button></div>`}
+function head(t){return `<div class="phd"><h2>${esc(t)}</h2>${view==='home'?'<button class="ghost" data-a="close">← Inicio</button>':'<button class="x ghost" data-a="close" aria-label="Cerrar">✕</button>'}</div>`}
 
 function show(id){
   const p=db.products.find(x=>x.id===id);if(!p)return;
@@ -208,7 +240,7 @@ function onCode(code){
   if(p){close();show(p.id)}
   else open(head('No registrado')+`<div class="msg">El código <b>${esc(c)}</b> no está en la lista todavía.</div><p class="meta">Busca el producto por nombre${admin?' o agrega este código a un producto':''}.</p><div class="row">${admin?`<button class="pri" data-a="newWith" data-code="${esc(c)}">Crear producto con este código</button>`:''}<button class="ghost" data-a="close">Volver</button></div>`);
 }
-$('#bScan').onclick=()=>scan(onCode);
+
 $('#fScan').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Leyendo código…');const c=await decodeFile(f);if(c)scanCb(c);else toast('No pude leer el código. Prueba más de cerca y con buena luz.')};
 
 /* ---------- Foto: parecido visual ---------- */
@@ -227,14 +259,14 @@ function feat(img){
 }
 function sim(a,b){let s=0;for(let i=0;i<a.h.length;i++)s+=Math.min(a.h[i],b.h[i]);let m=0;for(let i=0;i<64;i++)if(a.k[i]===b.k[i])m++;return s*.7+(m/64)*.3}
 async function resize(file,max){const u=URL.createObjectURL(file);try{const i=await loadImg(u);const r=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}}
-$('#bFoto').onclick=()=>{
-  const withPh=db.products.filter(p=>p.f);
-  if(!withPh.length){open(head('Buscar por foto')+`<div class="msg">Todavía ningún producto tiene foto guardada.</div><p class="meta">Para que esto funcione, primero hay que sacarle una foto a cada producto desde el editor (lápiz arriba a la derecha). Luego, al sacar una foto aquí, la app te muestra los productos más parecidos.</p><div class="row"><button class="ghost" data-a="close">Entendido</button></div>`);return}
+function fotoSearch(){
+  const withPh=db.products.filter(p=>p.f||p.refs?.length);
+  if(!withPh.length){open(head('Buscar por foto')+`<div class="msg">Todavía ningún producto tiene foto guardada.</div><p class="meta">Para que esto funcione, primero hay que guardar una foto de cada producto en el Modo editor (“Agregar foto de referencia”). Luego, al sacar una foto aquí, la app te muestra los productos más parecidos.</p><div class="row"><button class="ghost" data-a="close">Entendido</button></div>`);return}
   $('#fFoto').click();
-};
+}
 $('#fFoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   const src=await resize(f,400);const ft=feat(await loadImg(src));
-  const top=db.products.filter(p=>p.f).map(p=>[sim(ft,p.f),p]).sort((a,b)=>b[0]-a[0]).slice(0,4);
+  const top=db.products.filter(p=>p.f||p.refs?.length).map(p=>[Math.max(...[p.f,...(p.refs||[])].filter(Boolean).map(r=>sim(ft,r))),p]).sort((a,b)=>b[0]-a[0]).slice(0,4);
   open(head('¿Es alguno de estos?')+`<p class="meta">Toca el producto correcto. Si no está, búscalo por nombre.</p><div class="list">${top.map(([s,p])=>`<button class="item" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(p.size||'')}</small></span><span class="pr">${bs(p.p?.u)}</span></button>`).join('')}</div>`);
 };
 
@@ -244,7 +276,8 @@ function askPin(){
   setTimeout(()=>$('#pin')?.focus(),50);
 }
 function adminHome(){
-  open(head('Editar precios')+`<div class="row" style="margin-top:0"><button class="pri" data-a="new">+ Producto nuevo</button></div>
+  open(head('Editar precios')+`<div class="row" style="margin-top:0"><button class="pri" data-a="new">+ Agregar producto</button><button class="pri" data-a="refPick">+ Agregar foto de referencia</button></div>
+  <p class="meta" style="margin-top:10px">Al agregar un producto puedes sacarle foto y escanear su código. Las fotos de referencia ayudan a “Reconocer por foto” (puedes guardar varias por producto, desde distintos ángulos).</p>
   <div class="list" style="margin-top:14px">${[...db.products].sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>`<button class="item" data-a="edit" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${PL.map(([k,l])=>l+' '+(p.p?.[k]??'—')).join(' · ')}</small></span></button>`).join('')}</div>
   <h3 style="margin:24px 0 4px">Pasar precios a otro celular</h3>
   <p class="meta">La lista oficial se actualiza sola en todos los celulares cuando hay internet. Los cambios que hagas aquí quedan solo en este celular hasta que se publiquen: toca “Copiar código de precios” y envíalo para publicarlo.</p>
@@ -281,6 +314,12 @@ function readForm(){
   draft.cat=$('#e_cat').value;draft.p={};
   for(const[k]of PL){const n=$('#e_'+k).value;if(n!=='')draft.p[k]=Math.round(+n)}
 }
+let refId=null;
+function refList(){open(head('¿A qué producto?')+`<p class="meta">Toca el producto y saca la foto. Puedes guardar varias por producto.</p><div class="list">${[...db.products].sort((x,y)=>x.name.localeCompare(y.name,'es')).map(p=>`<button class="item" data-a="refFor" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${(p.f?1:0)+(p.refs?.length||0)} foto(s) guardada(s)</small></span></button>`).join('')}</div><div class="row"><button class="ghost" data-a="adminHome">Volver al editor</button></div>`)}
+$('#fRef').onchange=async e=>{const f=e.target.files[0];e.target.value='';const p=db.products.find(x=>x.id===refId);if(!f||!p)return;
+  const src=await resize(f,320);const ft=feat(await loadImg(src));
+  if(!p.photo){p.photo=src;p.f=ft}else{p.refs=[...(p.refs||[]),ft].slice(-6)}
+  if(save()){toast('Foto guardada para '+p.name);refList()}};
 $('#fPhotoEdit').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!draft)return;
   draft.photo=await resize(f,320);draft.f=feat(await loadImg(draft.photo));
   const old=$('#edImg');const im=document.createElement('img');im.className='big';im.id='edImg';im.src=draft.photo;old.replaceWith(im)};
@@ -299,6 +338,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.c){cat=b.dataset.c;render();return}
   const a=b.dataset.a;
   if(!a&&b.dataset.id){show(b.dataset.id);return}
+  if(b.dataset.go)return;
   if(a==='close')close();
   else if(a==='snap')$('#fScan').click();
   else if(a==='typeCode'){open(head('Escribir el número')+`<form id="codeF"><input id="codeT" inputmode="numeric" placeholder="Números debajo de las barras"><div class="row"><button class="pri">Buscar</button></div></form>`);$('#codeF').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const c=$('#codeT').value.trim();if(c)scanCb(c)}}
@@ -317,16 +357,23 @@ document.addEventListener('click',async e=>{
   else if(a==='pinchg')open(head('Cambiar clave')+`<form id="pinCF"><input id="npin" inputmode="numeric" placeholder="Nueva clave (4+ números)"><div class="row"><button class="pri">Guardar</button></div></form>`);
   else if(a==='clearSample'){db.products=[];db.sample=false;save();render();adminHome()}
   else if(a==='exit'){admin=false;close();render()}
+  else if(a==='refPick')refList();
+  else if(a==='refFor'){refId=b.dataset.id;$('#fRef').click()}
 });
-$('#bAdmin').onclick=()=>admin?adminHome():askPin();
+$('#bHome').onclick=()=>go('home');
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const v=g.dataset.go;
+  if(v==='lista')go('lista');else if(v==='scan')scan(onCode);else if(v==='foto')fotoSearch();else if(v==='editor')admin?adminHome():askPin()});
+addEventListener('hashchange',()=>go(location.hash==='#lista'?'lista':'home'));
+$('#brand').onchange=e=>{brand=e.target.value;render()};
 $('#q').addEventListener('input',render);
-render();
+go(location.hash==='#lista'?'lista':'home');
 async function sync(){
   try{
     const r=await fetch('precios.json',{cache:'no-store'});if(!r.ok)return;
     const d=await r.json();if(!d||!Array.isArray(d.products)||!d.version)return;
     if(d.version===db.remoteVersion)return;
     const first=!db.remoteVersion;
+    const old=Object.fromEntries(db.products.map(p=>[p.id,p]));for(const p of d.products){const o=old[p.id];if(o){if(!p.photo&&o.photo){p.photo=o.photo;p.f=o.f}if(o.refs?.length)p.refs=[...(p.refs||[]),...o.refs].slice(-6)}}
     db={...d,pin:db.pin,remoteVersion:d.version};save();render();
     if(!first||!d.sample)toast('Precios actualizados');
   }catch(e){}
