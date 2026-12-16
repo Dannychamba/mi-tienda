@@ -1,0 +1,174 @@
+{
+ "sample": true,
+ "products": [
+  {
+   "id": "p1",
+   "name": "Tinte Igora grande",
+   "brand": "Igora",
+   "size": "60 ml + agua",
+   "cat": "Tintes",
+   "codes": [
+    "4045787199512"
+   ],
+   "tones": "Todos los tonos",
+   "desc": "Tinte permanente en crema. Mismo precio para cualquier tono.",
+   "p": {
+    "u": 35,
+    "c": 100,
+    "m": 195,
+    "d": 380
+   }
+  },
+  {
+   "id": "p2",
+   "name": "Tinte Koleston mediano",
+   "brand": "Koleston",
+   "size": "Kit mediano",
+   "cat": "Tintes",
+   "codes": [
+    "4064666047548"
+   ],
+   "tones": "Todos los tonos",
+   "desc": "Kit con crema y oxidante.",
+   "p": {
+    "u": 30,
+    "c": 85,
+    "m": 165,
+    "d": 320
+   }
+  },
+  {
+   "id": "p3",
+   "name": "Tinte Issue chico",
+   "brand": "Issue",
+   "size": "Sobre chico",
+   "cat": "Tintes",
+   "codes": [],
+   "tones": "Todos los tonos",
+   "desc": "Tinte económico en sobre.",
+   "p": {
+    "u": 12,
+    "c": 33,
+    "m": 65,
+    "d": 125
+   }
+  },
+  {
+   "id": "p4",
+   "name": "Champú Sedal 340 ml",
+   "brand": "Sedal",
+   "size": "340 ml",
+   "cat": "Champú",
+   "codes": [
+    "7791293022574"
+   ],
+   "tones": "",
+   "desc": "Champú de uso diario, varias líneas.",
+   "p": {
+    "u": 22,
+    "c": 63,
+    "m": 124,
+    "d": 240
+   }
+  },
+  {
+   "id": "p5",
+   "name": "Champú de sachet",
+   "brand": "Varias marcas",
+   "size": "Sachet",
+   "cat": "Champú",
+   "codes": [],
+   "tones": "",
+   "desc": "Sobrecito individual.",
+   "p": {
+    "u": 2,
+    "c": 5,
+    "m": 10,
+    "d": 18
+   }
+  },
+  {
+   "id": "p6",
+   "name": "Blondor polvo decolorante",
+   "brand": "Wella Blondor",
+   "size": "Sobre 30 g",
+   "cat": "Blondor",
+   "codes": [
+    "8005610435458"
+   ],
+   "tones": "",
+   "desc": "Polvo decolorante para aclarar el cabello.",
+   "p": {
+    "u": 15,
+    "c": 42,
+    "m": 82,
+    "d": 160
+   }
+  },
+  {
+   "id": "p7",
+   "name": "Jaboncillo de glicerina",
+   "brand": "Nacional",
+   "size": "90 g",
+   "cat": "Jaboncillo",
+   "codes": [],
+   "tones": "Varios aromas",
+   "desc": "Jaboncillo de tocador.",
+   "p": {
+    "u": 5,
+    "c": 14,
+    "m": 27,
+    "d": 50
+   }
+  },
+  {
+   "id": "p8",
+   "name": "Colino grande",
+   "brand": "Sin marca",
+   "size": "Grande",
+   "cat": "Colino",
+   "codes": [],
+   "tones": "Varios colores",
+   "desc": "Colet para el cabello, elástico grueso.",
+   "p": {
+    "u": 3,
+    "c": 8,
+    "m": 15,
+    "d": 28
+   }
+  },
+  {
+   "id": "p9",
+   "name": "Cepillo redondo térmico",
+   "brand": "Sin marca",
+   "size": "Mediano",
+   "cat": "Cepillos",
+   "codes": [],
+   "tones": "",
+   "desc": "Para brushing y secado.",
+   "p": {
+    "u": 25,
+    "c": 70,
+    "m": 138,
+    "d": 270
+   }
+  },
+  {
+   "id": "p10",
+   "name": "Peine de carey",
+   "brand": "Sin marca",
+   "size": "Normal",
+   "cat": "Cepillos",
+   "codes": [],
+   "tones": "",
+   "desc": "Peine fino de bolsillo.",
+   "p": {
+    "u": 3,
+    "c": 8,
+    "m": 15,
+    "d": 28
+   }
+  }
+ ],
+ "version": "2026-12-16-ejemplo"
+}

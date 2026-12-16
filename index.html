@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Precios de la feria</title>
+<meta name="claude:search" content="App de bolsillo para consultar precios de productos de cosmética en un puesto de feria. Se busca un producto por nombre, escaneando su código de barras o con una foto, y muestra el precio por unidad, cuarta, media y docena en bolivianos. Incluye un editor de precios protegido con clave. Parecida a un verificador de precios de supermercado.">
+<meta name="theme-color" content="#8e1b4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Precios">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f9,#1c0f15);--card:light-dark(#fff,#2a1720);--ink:light-dark(#2b0f1c,#fbe9f0);--mute:light-dark(#7a5866,#c9a3b3);--main:#8e1b4f;--main2:light-dark(#f8d7e4,#4a1b30);--acc:#e8a317;--line:light-dark(#efd5df,#432433);--ok:#1f7a4d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 16px;background:var(--main2);color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--main);color:#fff}
+button.ghost{background:transparent;border:2px solid var(--line)}
+button.danger{background:#b3261e;color:#fff}
+input,textarea,select{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+header{background:var(--main);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
+.top h1{font-size:26px;line-height:1.05;margin:0;flex:1;letter-spacing:-.01em}
+.top button{background:rgba(255,255,255,.16);color:#fff;min-width:48px;padding:0 12px}
+.srch{max-width:760px;margin:12px auto 0;position:relative}
+.srch input{border:0;padding-left:44px;font-size:18px;background:#fff;color:#2b0f1c}
+.srch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8e1b4f}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:760px;margin:12px auto 0}
+.acts button{background:var(--acc);color:#2b0f1c;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px}
+main{max-width:760px;margin:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 40px)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;border-radius:99px;background:var(--card);border:2px solid var(--line);font-weight:500}
+.chips button.on{background:var(--main);color:#fff;border-color:var(--main)}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px 10px 10px;text-align:left;width:100%;min-height:72px;font-weight:400}
+.ph{width:56px;height:56px;border-radius:12px;background:var(--main2);flex:none;display:grid;place-items:center;font-weight:700;color:var(--main);font-size:20px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.item .nm{flex:1}
+.item b{display:block;font-size:17px;line-height:1.25}
+.item small{color:var(--mute);font-size:14px}
+.item .pr{font-size:20px;font-weight:800;color:var(--main);white-space:nowrap;text-align:right}
+:root[data-theme=dark] .item .pr{color:#ff8fbf}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .item .pr{color:#ff8fbf}}
+.item .pr small{display:block;font-weight:500;font-size:12px}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.note{font-size:13px;color:var(--mute);margin-top:18px;text-align:center}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,5,12,.55);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 22px)}
+.phd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.phd h2{flex:1;margin:0;font-size:24px;line-height:1.15}
+.x{min-width:48px;padding:0;font-size:22px}
+.big{width:100%;aspect-ratio:4/3;border-radius:16px;object-fit:cover;background:var(--main2);display:block;margin:6px 0 12px}
+.meta{color:var(--mute);font-size:15px;margin:0 0 12px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbox{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.pbox.u{background:var(--main);color:#fff;border-color:var(--main)}
+.pbox span{display:block;font-size:14px;opacity:.8}
+.pbox strong{display:block;font-size:34px;line-height:1.1;font-weight:800}
+.pbox em{font-style:normal;font-size:13px;opacity:.75}
+.desc{margin:14px 0 0;font-size:16px}
+.tag{display:inline-block;background:var(--main2);border-radius:8px;padding:2px 8px;font-size:14px;margin:2px 4px 2px 0}
+#cam{width:100%;border-radius:16px;background:#000;aspect-ratio:3/4;object-fit:cover;display:block}
+.camwrap{position:relative}
+.camwrap::after{content:"";position:absolute;left:12%;right:12%;top:42%;height:16%;border:3px solid var(--acc);border-radius:12px;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.row>button{flex:1 1 140px}
+.g4{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.msg{padding:12px 14px;border-radius:12px;background:var(--main2);margin:10px 0;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#2b0f1c;color:#fff;padding:12px 18px;border-radius:12px;z-index:40;display:none;max-width:90vw;text-align:center}
+.codes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.codes span{background:var(--main2);border-radius:8px;padding:4px 8px;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.codes span button{min-height:28px;padding:0 6px;background:transparent}
+.hide{display:none!important}
+@media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Precios</h1>
+    <button id="bAdmin" aria-label="Editar precios"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+  </div>
+  <div class="srch">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Buscar: tinte, champú, cepillo…" autocomplete="off" aria-label="Buscar producto">
+  </div>
+  <div class="acts">
+    <button id="bScan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Código</button>
+    <button id="bFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
+  </div>
+</header>
+<main>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<input type="file" id="fScan" accept="image/*" capture="environment" class="hide">
+<input type="file" id="fFoto" accept="image/*" capture="environment" class="hide">
+<input type="file" id="fPhotoEdit" accept="image/*" class="hide">
+
+<div class="sheet" id="sh"><div class="panel" id="pn" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="zxing.min.js"></script>
+<script>
+{
+const KEY='feria-precios-v1';
+const CATS=['Tintes','Champú','Blondor','Jaboncillo','Colino','Cepillos','Otros'];
+const SAMPLE={pin:'1234',sample:true,products:[
+ {id:'p1',name:'Tinte Igora grande',brand:'Igora',size:'60 ml + agua',cat:'Tintes',codes:['4045787199512'],tones:'Todos los tonos',desc:'Tinte permanente en crema. Mismo precio para cualquier tono.',p:{u:35,c:100,m:195,d:380}},
+ {id:'p2',name:'Tinte Koleston mediano',brand:'Koleston',size:'Kit mediano',cat:'Tintes',codes:['4064666047548'],tones:'Todos los tonos',desc:'Kit con crema y oxidante.',p:{u:30,c:85,m:165,d:320}},
+ {id:'p3',name:'Tinte Issue chico',brand:'Issue',size:'Sobre chico',cat:'Tintes',codes:[],tones:'Todos los tonos',desc:'Tinte económico en sobre.',p:{u:12,c:33,m:65,d:125}},
+ {id:'p4',name:'Champú Sedal 340 ml',brand:'Sedal',size:'340 ml',cat:'Champú',codes:['7791293022574'],tones:'',desc:'Champú de uso diario, varias líneas.',p:{u:22,c:63,m:124,d:240}},
+ {id:'p5',name:'Champú de sachet',brand:'Varias marcas',size:'Sachet',cat:'Champú',codes:[],tones:'',desc:'Sobrecito individual.',p:{u:2,c:5,m:10,d:18}},
+ {id:'p6',name:'Blondor polvo decolorante',brand:'Wella Blondor',size:'Sobre 30 g',cat:'Blondor',codes:['8005610435458'],tones:'',desc:'Polvo decolorante para aclarar el cabello.',p:{u:15,c:42,m:82,d:160}},
+ {id:'p7',name:'Jaboncillo de glicerina',brand:'Nacional',size:'90 g',cat:'Jaboncillo',codes:[],tones:'Varios aromas',desc:'Jaboncillo de tocador.',p:{u:5,c:14,m:27,d:50}},
+ {id:'p8',name:'Colino grande',brand:'Sin marca',size:'Grande',cat:'Colino',codes:[],tones:'Varios colores',desc:'Colet para el cabello, elástico grueso.',p:{u:3,c:8,m:15,d:28}},
+ {id:'p9',name:'Cepillo redondo térmico',brand:'Sin marca',size:'Mediano',cat:'Cepillos',codes:[],tones:'',desc:'Para brushing y secado.',p:{u:25,c:70,m:138,d:270}},
+ {id:'p10',name:'Peine de carey',brand:'Sin marca',size:'Normal',cat:'Cepillos',codes:[],tones:'',desc:'Peine fino de bolsillo.',p:{u:3,c:8,m:15,d:28}}
+]};
+const PL=[['u','Unidad',1],['c','Cuarta',3],['m','Media',6],['d','Docena',12]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+let db, cat='Todos', admin=false, stream=null, reader=null;
+
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return JSON.parse(JSON.stringify(SAMPLE))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('No se pudo guardar: memoria llena. Usa fotos más chicas o menos fotos.');return false}}
+db=load();
+
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)}
+function bs(n){return (n||n===0)&&n!==''?'Bs '+n:'—'}
+function ph(p,cls){return p.photo?`<div class="${cls||'ph'}"><img src="${esc(p.photo)}" alt=""></div>`:`<div class="${cls||'ph'}">${esc((p.name||'?')[0].toUpperCase())}</div>`}
+
+function renderChips(){
+  const used=['Todos',...CATS.filter(c=>db.products.some(p=>p.cat===c))];
+  $('#chips').innerHTML=used.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+}
+function matches(p,q){
+  if(!q)return true;
+  const hay=norm([p.name,p.brand,p.size,p.cat,p.tones,p.desc,(p.codes||[]).join(' ')].join(' '));
+  return norm(q).split(/\s+/).every(w=>hay.includes(w));
+}
+function render(){
+  renderChips();
+  const q=$('#q').value.trim();
+  const items=db.products.filter(p=>(cat==='Todos'||p.cat===cat)&&matches(p,q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  $('#list').innerHTML=items.length?items.map(p=>`<button class="item" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc([p.brand,p.size].filter(Boolean).join(' · '))}</small></span><span class="pr">${bs(p.p?.u)}<small>unidad</small></span></button>`).join(''):`<div class="empty">No encontré “${esc(q)}”.<br>Prueba con otra palabra.</div>`;
+  $('#note').textContent=`${db.products.length} productos`+(db.sample?' · Son productos y precios de EJEMPLO, no los reales.':'');
+}
+
+function open(html){$('#pn').innerHTML=html;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
+function close(){stopCam();$('#sh').classList.remove('open');document.body.style.overflow=''}
+$('#sh').addEventListener('click',e=>{if(e.target.id==='sh')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function head(t){return `<div class="phd"><h2>${esc(t)}</h2><button class="x ghost" data-a="close" aria-label="Cerrar">✕</button></div>`}
+
+function show(id){
+  const p=db.products.find(x=>x.id===id);if(!p)return;
+  open(head(p.name)+(p.photo?`<img class="big" src="${esc(p.photo)}" alt="">`:'')+
+   `<p class="meta">${esc([p.brand,p.size,p.cat].filter(Boolean).join(' · '))}</p>
+   <div class="prices">${PL.map(([k,l,n])=>`<div class="pbox ${k==='u'?'u':''}"><span>${l}${n>1?` (${n} u.)`:''}</span><strong>${bs(p.p?.[k])}</strong></div>`).join('')}</div>
+   ${p.tones?`<p class="desc"><span class="tag">${esc(p.tones)}</span></p>`:''}
+   ${p.desc?`<p class="desc">${esc(p.desc)}</p>`:''}
+   ${admin?`<div class="row"><button class="pri" data-a="edit" data-id="${esc(p.id)}">Editar este producto</button></div>`:''}`);
+}
+
+/* ---------- Código de barras ---------- */
+async function decodeFile(file){
+  const url=URL.createObjectURL(file);
+  try{
+    if('BarcodeDetector' in window){
+      try{const bd=new BarcodeDetector();const img=await createImageBitmap(file);const r=await bd.detect(img);if(r[0])return r[0].rawValue}catch(e){}
+    }
+    if(window.ZXing){const rd=new ZXing.BrowserMultiFormatReader();const r=await rd.decodeFromImageUrl(url);return r.getText()}
+  }catch(e){}finally{URL.revokeObjectURL(url)}
+  return null;
+}
+function stopCam(){try{reader&&reader.reset()}catch(e){}reader=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+let scanCb=null;
+async function scan(cb){
+  scanCb=cb;
+  open(head('Escanear código')+`<div class="camwrap"><video id="cam" playsinline muted></video></div><p class="meta" id="camMsg" style="margin-top:10px">Apunta al código de barras dentro del recuadro.</p><div class="row"><button class="ghost" data-a="snap">Sacar foto del código</button><button class="ghost" data-a="typeCode">Escribir el número</button></div>`);
+  try{
+    if(!navigator.mediaDevices?.getUserMedia||!window.ZXing)throw 0;
+    reader=new ZXing.BrowserMultiFormatReader();
+    await reader.decodeFromConstraints({video:{facingMode:'environment'}},$('#cam'),(res)=>{if(res&&reader){const t=res.getText();stopCam();navigator.vibrate&&navigator.vibrate(80);scanCb(t)}});
+  }catch(e){
+    stopCam();
+    const w=$('.camwrap');if(w)w.remove();
+    const m=$('#camMsg');if(m)m.textContent='Aquí no se puede abrir la cámara en vivo. Saca una foto del código de barras (de cerca y bien enfocada).';
+  }
+}
+function onCode(code){
+  const c=String(code).trim();
+  const p=db.products.find(x=>(x.codes||[]).includes(c));
+  if(p){close();show(p.id)}
+  else open(head('No registrado')+`<div class="msg">El código <b>${esc(c)}</b> no está en la lista todavía.</div><p class="meta">Busca el producto por nombre${admin?' o agrega este código a un producto':''}.</p><div class="row">${admin?`<button class="pri" data-a="newWith" data-code="${esc(c)}">Crear producto con este código</button>`:''}<button class="ghost" data-a="close">Volver</button></div>`);
+}
+$('#bScan').onclick=()=>scan(onCode);
+$('#fScan').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Leyendo código…');const c=await decodeFile(f);if(c)scanCb(c);else toast('No pude leer el código. Prueba más de cerca y con buena luz.')};
+
+/* ---------- Foto: parecido visual ---------- */
+function loadImg(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src})}
+function feat(img){
+  const c=document.createElement('canvas'),S=32;c.width=c.height=S;const x=c.getContext('2d');
+  const s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,S,S);
+  const d=x.getImageData(0,0,S,S).data,h=new Array(48).fill(0),g=[];
+  for(let i=0;i<d.length;i+=4){const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),v=mx,sat=mx?(mx-mn)/mx:0;let hu=0;
+    if(mx!==mn){hu=mx===r?(gg-b)/(mx-mn):mx===gg?2+(b-r)/(mx-mn):4+(r-gg)/(mx-mn);hu=(hu*60+360)%360}
+    if(sat<.18||v<.15)h[36+Math.min(11,Math.floor(v*12))]++;else h[Math.floor(hu/30)*3+Math.min(2,Math.floor(sat*3))]++;
+    g.push((r+gg+b)/3)}
+  const tot=S*S;const hist=h.map(v=>v/tot);
+  const gs=[];for(let yy=0;yy<8;yy++)for(let xx=0;xx<8;xx++){let t=0;for(let a=0;a<4;a++)for(let bb=0;bb<4;bb++)t+=g[(yy*4+a)*S+xx*4+bb];gs.push(t/16)}
+  const avg=gs.reduce((a,b)=>a+b)/64;return{h:hist,k:gs.map(v=>v>avg?1:0).join('')};
+}
+function sim(a,b){let s=0;for(let i=0;i<a.h.length;i++)s+=Math.min(a.h[i],b.h[i]);let m=0;for(let i=0;i<64;i++)if(a.k[i]===b.k[i])m++;return s*.7+(m/64)*.3}
+async function resize(file,max){const u=URL.createObjectURL(file);try{const i=await loadImg(u);const r=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}finally{URL.revokeObjectURL(u)}}
+$('#bFoto').onclick=()=>{
+  const withPh=db.products.filter(p=>p.f);
+  if(!withPh.length){open(head('Buscar por foto')+`<div class="msg">Todavía ningún producto tiene foto guardada.</div><p class="meta">Para que esto funcione, primero hay que sacarle una foto a cada producto desde el editor (lápiz arriba a la derecha). Luego, al sacar una foto aquí, la app te muestra los productos más parecidos.</p><div class="row"><button class="ghost" data-a="close">Entendido</button></div>`);return}
+  $('#fFoto').click();
+};
+$('#fFoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const src=await resize(f,400);const ft=feat(await loadImg(src));
+  const top=db.products.filter(p=>p.f).map(p=>[sim(ft,p.f),p]).sort((a,b)=>b[0]-a[0]).slice(0,4);
+  open(head('¿Es alguno de estos?')+`<p class="meta">Toca el producto correcto. Si no está, búscalo por nombre.</p><div class="list">${top.map(([s,p])=>`<button class="item" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(p.size||'')}</small></span><span class="pr">${bs(p.p?.u)}</span></button>`).join('')}</div>`);
+};
+
+/* ---------- Editor ---------- */
+function askPin(){
+  open(head('Editar precios')+`<p class="meta">Escribe la clave para editar.</p><form id="pinF"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Clave"><div class="row"><button class="pri">Entrar</button></div></form>${db.sample?'<p class="note">Clave de prueba: 1234</p>':''}`);
+  setTimeout(()=>$('#pin')?.focus(),50);
+}
+function adminHome(){
+  open(head('Editar precios')+`<div class="row" style="margin-top:0"><button class="pri" data-a="new">+ Producto nuevo</button></div>
+  <div class="list" style="margin-top:14px">${[...db.products].sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>`<button class="item" data-a="edit" data-id="${esc(p.id)}">${ph(p)}<span class="nm"><b>${esc(p.name)}</b><small>${PL.map(([k,l])=>l+' '+(p.p?.[k]??'—')).join(' · ')}</small></span></button>`).join('')}</div>
+  <h3 style="margin:24px 0 4px">Pasar precios a otro celular</h3>
+  <p class="meta">La lista oficial se actualiza sola en todos los celulares cuando hay internet. Los cambios que hagas aquí quedan solo en este celular hasta que se publiquen: toca “Copiar código de precios” y envíalo para publicarlo.</p>
+  <div class="row"><button class="ghost" data-a="exp">Copiar código de precios</button><button class="ghost" data-a="imp">Recibir precios</button></div>
+  <h3 style="margin:24px 0 4px">Otros</h3>
+  <div class="row"><button class="ghost" data-a="pinchg">Cambiar clave</button>${db.sample?'<button class="ghost" data-a="clearSample">Borrar ejemplos y empezar</button>':''}<button class="ghost" data-a="exit">Salir del editor</button></div>`);
+}
+let draft=null;
+function edit(p,raw){
+  const isOld=p&&db.products.some(x=>x.id===p.id);
+  draft=raw?p:JSON.parse(JSON.stringify(p||{id:'p'+Date.now().toString(36),name:'',brand:'',size:'',cat:'Tintes',codes:[],tones:'',desc:'',p:{}}));
+  const v=k=>esc(draft[k]||'');
+  open(head(isOld?'Editar producto':'Producto nuevo')+`<form id="edF">
+  ${draft.photo?`<img class="big" id="edImg" src="${esc(draft.photo)}" alt="">`:`<div class="big" id="edImg" style="display:grid;place-items:center;color:var(--mute)">Sin foto</div>`}
+  <button type="button" class="ghost" data-a="photo" style="width:100%">${draft.photo?'Cambiar foto':'Sacar / elegir foto'}</button>
+  <label for="e_name">Nombre</label><input id="e_name" value="${v('name')}" placeholder="Ej: Tinte Igora grande" required>
+  <div class="g4"><div><label for="e_brand">Marca</label><input id="e_brand" value="${v('brand')}"></div><div><label for="e_size">Tamaño</label><input id="e_size" value="${v('size')}" placeholder="Grande, 340 ml…"></div></div>
+  <label for="e_cat">Tipo</label><select id="e_cat">${CATS.map(c=>`<option ${c===draft.cat?'selected':''}>${c}</option>`).join('')}</select>
+  <label>Precios en Bs (sin centavos)</label>
+  <div class="g4">${PL.map(([k,l,n])=>`<div><label for="e_${k}" style="margin-top:4px;font-weight:500">${l}${n>1?` (${n})`:''}</label><input id="e_${k}" type="number" inputmode="numeric" min="0" step="1" value="${esc(draft.p?.[k]??'')}"></div>`).join('')}</div>
+  <button type="button" class="ghost" data-a="calc" style="width:100%;margin-top:10px">Llenar cuarta, media y docena desde la unidad</button>
+  <label>Códigos de barras</label><div class="codes" id="codes"></div>
+  <button type="button" class="ghost" data-a="addCode" style="width:100%;margin-top:8px">+ Escanear código (uno por cada tono si tienen distinto)</button>
+  <label for="e_tones">Tonos / variantes (opcional)</label><input id="e_tones" value="${v('tones')}" placeholder="Ej: todos los tonos">
+  <label for="e_desc">Descripción corta (opcional)</label><textarea id="e_desc">${v('desc')}</textarea>
+  <div class="row"><button class="pri" type="submit">Guardar</button><button type="button" class="ghost" data-a="adminHome">Cancelar</button></div>
+  ${isOld?`<div class="row"><button type="button" class="ghost" data-a="del" style="color:#b3261e">Eliminar producto</button></div>`:''}
+  </form>`);
+  drawCodes();
+}
+function drawCodes(){const el=$('#codes');if(el)el.innerHTML=(draft.codes||[]).map((c,i)=>`<span>${esc(c)}<button type="button" data-a="rmCode" data-i="${i}" aria-label="Quitar">✕</button></span>`).join('')||'<span>Ninguno</span>'}
+function readForm(){
+  for(const k of['name','brand','size','tones','desc'])draft[k]=$('#e_'+k).value.trim();
+  draft.cat=$('#e_cat').value;draft.p={};
+  for(const[k]of PL){const n=$('#e_'+k).value;if(n!=='')draft.p[k]=Math.round(+n)}
+}
+$('#fPhotoEdit').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!draft)return;
+  draft.photo=await resize(f,320);draft.f=feat(await loadImg(draft.photo));
+  const old=$('#edImg');const im=document.createElement('img');im.className='big';im.id='edImg';im.src=draft.photo;old.replaceWith(im)};
+
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='pinF'){if($('#pin').value===String(db.pin)){admin=true;adminHome()}else toast('Clave incorrecta')}
+  if(e.target.id==='edF'){readForm();if(!draft.name){toast('Falta el nombre');return}
+    const i=db.products.findIndex(x=>x.id===draft.id);if(i>=0)db.products[i]=draft;else db.products.push(draft);
+    if(save()){toast('Guardado');render();adminHome()}}
+  if(e.target.id==='impF'){try{const t=$('#impT').value.trim();const d=JSON.parse(decodeURIComponent(escape(atob(t))));if(!Array.isArray(d.products))throw 0;d.pin=db.pin;db=d;save();render();toast(`Listo: ${d.products.length} productos recibidos`);adminHome()}catch(_){toast('Ese código no sirve. Cópialo completo.')}}
+  if(e.target.id==='pinCF'){const n=$('#npin').value.trim();if(n.length<4){toast('Mínimo 4 números');return}db.pin=n;save();toast('Clave cambiada');adminHome()}
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a],[data-id],[data-c]');if(!b)return;
+  if(b.dataset.c){cat=b.dataset.c;render();return}
+  const a=b.dataset.a;
+  if(!a&&b.dataset.id){show(b.dataset.id);return}
+  if(a==='close')close();
+  else if(a==='snap')$('#fScan').click();
+  else if(a==='typeCode'){open(head('Escribir el número')+`<form id="codeF"><input id="codeT" inputmode="numeric" placeholder="Números debajo de las barras"><div class="row"><button class="pri">Buscar</button></div></form>`);$('#codeF').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const c=$('#codeT').value.trim();if(c)scanCb(c)}}
+  else if(a==='edit'){const p=db.products.find(x=>x.id===b.dataset.id);edit(p)}
+  else if(a==='new')edit(null);
+  else if(a==='newWith'){edit(null);draft.codes=[b.dataset.code];drawCodes()}
+  else if(a==='adminHome')adminHome();
+  else if(a==='photo')$('#fPhotoEdit').click();
+  else if(a==='calc'){const u=+$('#e_u').value;if(!u){toast('Primero pon el precio por unidad');return}$('#e_c').value=u*3;$('#e_m').value=u*6;$('#e_d').value=u*12;toast('Revisa y ajusta si tu mamá da descuento')}
+  else if(a==='addCode'){readForm();const keep=draft;scan(c=>{if(!keep.codes.includes(c))keep.codes.push(c);edit(keep,true);toast('Código agregado: '+c)})}
+  else if(a==='rmCode'){draft.codes.splice(+b.dataset.i,1);drawCodes()}
+  else if(a==='del'){open(head('¿Eliminar?')+`<p>Se borrará <b>${esc(draft.name)}</b> de la lista.</p><div class="row"><button class="danger" data-a="delOk">Sí, eliminar</button><button class="ghost" data-a="adminHome">No</button></div>`)}
+  else if(a==='delOk'){db.products=db.products.filter(x=>x.id!==draft.id);save();render();toast('Eliminado');adminHome()}
+  else if(a==='exp'){const t=btoa(unescape(encodeURIComponent(JSON.stringify({...db,pin:undefined}))));try{await navigator.clipboard.writeText(t);toast('Código copiado. Pégalo en WhatsApp.')}catch(_){open(head('Copia este código')+`<textarea readonly style="min-height:200px">${esc(t)}</textarea><p class="meta">Mantén presionado, “Seleccionar todo” y copia.</p>`)}}
+  else if(a==='imp')open(head('Recibir precios')+`<p class="meta">Pega el código que te mandaron. Reemplaza la lista de este celular.</p><form id="impF"><textarea id="impT" style="min-height:160px"></textarea><div class="row"><button class="pri">Cargar precios</button></div></form>`);
+  else if(a==='pinchg')open(head('Cambiar clave')+`<form id="pinCF"><input id="npin" inputmode="numeric" placeholder="Nueva clave (4+ números)"><div class="row"><button class="pri">Guardar</button></div></form>`);
+  else if(a==='clearSample'){db.products=[];db.sample=false;save();render();adminHome()}
+  else if(a==='exit'){admin=false;close();render()}
+});
+$('#bAdmin').onclick=()=>admin?adminHome():askPin();
+$('#q').addEventListener('input',render);
+render();
+async function sync(){
+  try{
+    const r=await fetch('precios.json',{cache:'no-store'});if(!r.ok)return;
+    const d=await r.json();if(!d||!Array.isArray(d.products)||!d.version)return;
+    if(d.version===db.remoteVersion)return;
+    const first=!db.remoteVersion;
+    db={...d,pin:db.pin,remoteVersion:d.version};save();render();
+    if(!first||!d.sample)toast('Precios actualizados');
+  }catch(e){}
+}
+sync();addEventListener('online',sync);
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
