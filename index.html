@@ -207,10 +207,12 @@ function render(){
 }
 
 function open(html){$('#pn').innerHTML=html;$('#sh').classList.add('open');document.body.style.overflow='hidden'}
-function close(){stopCam();$('#sh').classList.remove('open');document.body.style.overflow=''}
-$('#sh').addEventListener('click',e=>{if(e.target.id==='sh')close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-function head(t){return `<div class="phd"><h2>${esc(t)}</h2>${view==='home'?'<button class="ghost" data-a="close">← Inicio</button>':'<button class="x ghost" data-a="close" aria-label="Cerrar">✕</button>'}</div>`}
+function close(){stopCam();editBack=null;$('#sh').classList.remove('open');document.body.style.overflow=''}
+const busy=()=>!!($('#edF')||editBack);
+$('#sh').addEventListener('click',e=>{if(e.target.id==='sh'&&!busy())close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy())close()});
+let editBack=null;
+function head(t,back){if(back)return `<div class="phd"><h2>${esc(t)}</h2><button class="ghost" data-a="${back}">← Volver</button></div>`;return `<div class="phd"><h2>${esc(t)}</h2>${view==='home'?'<button class="ghost" data-a="close">← Inicio</button>':'<button class="x ghost" data-a="close" aria-label="Cerrar">✕</button>'}</div>`}
 
 function show(id){
   const p=db.products.find(x=>x.id===id);if(!p)return;
@@ -239,7 +241,7 @@ let scanCb=null;
 let scanLast=null,scanHits=0;
 async function scan(cb){
   scanCb=cb;scanLast=null;scanHits=0;
-  open(head('Escanear código')+`<div class="camwrap"><video id="cam" playsinline muted></video></div><p class="meta" id="camMsg" style="margin-top:10px">Apunta al código de barras dentro del recuadro.</p><div class="row"><button class="ghost" data-a="snap">Sacar foto del código</button><button class="ghost" data-a="typeCode">Escribir el número</button></div>`);
+  open(head('Escanear código',editBack?'scanBack':null)+`<div class="camwrap"><video id="cam" playsinline muted></video></div><p class="meta" id="camMsg" style="margin-top:10px">Apunta al código de barras dentro del recuadro.</p><div class="row"><button class="ghost" data-a="snap">Sacar foto del código</button><button class="ghost" data-a="typeCode">Escribir el número</button></div>`);
   try{
     if(!navigator.mediaDevices?.getUserMedia||!window.ZXing)throw 0;
     reader=new ZXing.BrowserMultiFormatReader();
@@ -314,7 +316,7 @@ function edit(p,raw){
   const isOld=p&&db.products.some(x=>x.id===p.id);
   draft=raw?p:JSON.parse(JSON.stringify(p||{id:'p'+Date.now().toString(36),name:'',brand:'',size:'',cat:'Tintes',codes:[],tones:'',desc:'',p:{}}));
   const v=k=>esc(draft[k]||'');
-  open(head(isOld?'Editar producto':'Producto nuevo')+`<form id="edF">
+  editBack=null;open(head(isOld?'Editar producto':'Producto nuevo','adminHome')+`<form id="edF">
   ${draft.photo?`<img class="big" id="edImg" src="${esc(draft.photo)}" alt="">`:`<div class="big" id="edImg" style="display:grid;place-items:center;color:var(--mute)">Sin foto</div>`}
   <div class="row" style="margin-top:0"><button type="button" class="ghost" data-a="photo">Sacar foto</button><button type="button" class="ghost" data-a="photoGal">Elegir de la galería</button></div>
   <p class="meta" id="edRefs" style="margin-top:6px">${(draft.refs?.length||0)?`+ ${draft.refs.length} foto(s) de referencia`:'Desde la galería puedes elegir varias a la vez.'}</p>
@@ -378,7 +380,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.go)return;
   if(a==='close')close();
   else if(a==='snap')$('#fScan').click();
-  else if(a==='typeCode'){open(head('Escribir el número')+`<form id="codeF"><input id="codeT" inputmode="numeric" placeholder="Números debajo de las barras"><div class="row"><button class="pri">Buscar</button></div></form>`);$('#codeF').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const c=$('#codeT').value.trim();if(c)scanCb(c)}}
+  else if(a==='typeCode'){open(head('Escribir el número',editBack?'scanBack':null)+`<form id="codeF"><input id="codeT" inputmode="numeric" placeholder="Números debajo de las barras"><div class="row"><button class="pri">Buscar</button></div></form>`);$('#codeF').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const c=$('#codeT').value.trim();if(c)scanCb(c)}}
   else if(a==='edit'){const p=db.products.find(x=>x.id===b.dataset.id);edit(p)}
   else if(a==='new')edit(null);
   else if(a==='newWith'){edit(null);draft.codes=[b.dataset.code];drawCodes()}
@@ -386,7 +388,8 @@ document.addEventListener('click',async e=>{
   else if(a==='photo')$('#fPhotoEdit').click();
   else if(a==='photoGal')$('#fPhotoGal').click();
   else if(a==='calc'){const u=+$('#e_u').value;if(!u){toast('Primero pon el precio por unidad');return}$('#e_c').value=u*3;$('#e_m').value=u*6;$('#e_d').value=u*12;toast('Revisa y ajusta si tu mamá da descuento')}
-  else if(a==='addCode'){readForm();const keep=draft;scan(c=>{if(!keep.codes.includes(c))keep.codes.push(c);edit(keep,true);toast('Código agregado: '+c)})}
+  else if(a==='addCode'){readForm();const keep=draft;editBack=keep;scan(c=>{c=String(c).trim();const other=db.products.find(x=>x.id!==keep.id&&(x.codes||[]).includes(c));if(!keep.codes.includes(c))keep.codes.push(c);stopCam();edit(keep,true);toast(other?'Ojo: ese código ya está en '+other.name:'Código agregado: '+c)})}
+  else if(a==='scanBack'){const k=editBack;stopCam();if(k)edit(k,true);else close()}
   else if(a==='rmCode'){draft.codes.splice(+b.dataset.i,1);drawCodes()}
   else if(a==='del'){open(head('¿Eliminar?')+`<p>Se borrará <b>${esc(draft.name)}</b> de la lista.</p><div class="row"><button class="danger" data-a="delOk">Sí, eliminar</button><button class="ghost" data-a="adminHome">No</button></div>`)}
   else if(a==='delOk'){db.products=db.products.filter(x=>x.id!==draft.id);save();render();toast('Eliminado');adminHome()}
